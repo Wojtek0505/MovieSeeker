@@ -36,7 +36,8 @@ class TMDBService
 
         if ($statusCode !== 200) {
             throw new RuntimeException(
-                'TMDB zwróciło kod HTTP: ' . $statusCode
+                'TMDB zwróciło kod HTTP: ' . $statusCode,
+                $statusCode
             );
         }
 
@@ -223,5 +224,143 @@ class TMDBService
         $this->titleCache[$movieId] = $titles;
 
         return $titles;
+    }
+
+    /**
+     * Pobiera pełne szczegóły filmu w jednym zapytaniu
+     * (dane filmu + obsada/ekipa + materiały wideo).
+     *
+     * Zwraca znormalizowaną tablicę albo null, gdy film nie istnieje.
+     * Pozostałe błędy (sieć, token) są zgłaszane jako wyjątek.
+     */
+    public function getMovieDetails(int $movieId): ?array
+    {
+        try {
+            $data = $this->request(
+                '/movie/' . $movieId . '?' . http_build_query([
+                    'language' => 'pl-PL',
+                    'append_to_response' => 'credits,videos',
+                    'include_video_language' => 'pl,en,null'
+                ])
+            );
+        } catch (RuntimeException $e) {
+            if ($e->getCode() === 404) {
+                return null;
+            }
+
+            throw $e;
+        }
+
+        // Opis: jeśli brak polskiego, próbujemy angielskiego.
+        $overview = trim((string)($data['overview'] ?? ''));
+        $overviewIsFallback = false;
+
+        if ($overview === '') {
+            try {
+                $english = $this->request(
+                    '/movie/' . $movieId . '?' . http_build_query([
+                        'language' => 'en-US'
+                    ])
+                );
+
+                $overview = trim((string)($english['overview'] ?? ''));
+                $overviewIsFallback = $overview !== '';
+            } catch (Throwable $e) {
+                // Brak opisu nie powinien blokować strony filmu.
+            }
+        }
+
+        $genres = [];
+
+        foreach (($data['genres'] ?? []) as $genre) {
+            $name = trim((string)($genre['name'] ?? ''));
+
+            if ($name !== '') {
+                $genres[] = $name;
+            }
+        }
+
+        // Reżyseria.
+        $directors = [];
+
+        foreach (($data['credits']['crew'] ?? []) as $person) {
+            if (
+                ($person['job'] ?? '') === 'Director' &&
+                !empty($person['name'])
+            ) {
+                $directors[] = (string)$person['name'];
+            }
+        }
+
+        $directors = array_values(array_unique($directors));
+
+        // Obsada (8 pierwszych osób).
+        $cast = [];
+
+        foreach (array_slice($data['credits']['cast'] ?? [], 0, 8) as $person) {
+            if (empty($person['name'])) {
+                continue;
+            }
+
+            $cast[] = [
+                'name' => (string)$person['name'],
+                'character' => trim((string)($person['character'] ?? '')),
+                'photo_url' => !empty($person['profile_path'])
+                    ? TMDBConfig::PROFILE_URL . $person['profile_path']
+                    : null
+            ];
+        }
+
+        // Zwiastun z YouTube (preferujemy oficjalne).
+        $trailerKey = null;
+        $bestRank = -1;
+
+        foreach (($data['videos']['results'] ?? []) as $video) {
+            if (
+                ($video['site'] ?? '') !== 'YouTube' ||
+                ($video['type'] ?? '') !== 'Trailer' ||
+                empty($video['key'])
+            ) {
+                continue;
+            }
+
+            $rank = !empty($video['official']) ? 2 : 1;
+
+            if ($rank > $bestRank) {
+                $bestRank = $rank;
+                $trailerKey = (string)$video['key'];
+            }
+        }
+
+        $title = trim((string)($data['title'] ?? ''));
+        $originalTitle = trim((string)($data['original_title'] ?? ''));
+
+        return [
+            'id' => $movieId,
+            'title' => $title !== '' ? $title : ($originalTitle !== '' ? $originalTitle : 'Nieznany tytuł'),
+            'original_title' => $originalTitle,
+            'tagline' => trim((string)($data['tagline'] ?? '')),
+            'overview' => $overview,
+            'overview_is_fallback' => $overviewIsFallback,
+            'release_date' => (string)($data['release_date'] ?? ''),
+            'year' => !empty($data['release_date'])
+                ? substr((string)$data['release_date'], 0, 4)
+                : '',
+            'runtime' => (int)($data['runtime'] ?? 0),
+            'genres' => $genres,
+            'rating' => (float)($data['vote_average'] ?? 0),
+            'votes' => (int)($data['vote_count'] ?? 0),
+            'directors' => $directors,
+            'cast' => $cast,
+            'trailer_url' => $trailerKey !== null
+                ? 'https://www.youtube.com/watch?v=' . rawurlencode($trailerKey)
+                : null,
+            'poster_url' => !empty($data['poster_path'])
+                ? TMDBConfig::IMAGE_URL . $data['poster_path']
+                : null,
+            'backdrop_url' => !empty($data['backdrop_path'])
+                ? TMDBConfig::BACKDROP_URL . $data['backdrop_path']
+                : null
+        ];
     }
 }

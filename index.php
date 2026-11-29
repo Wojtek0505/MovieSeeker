@@ -29,10 +29,7 @@ $movies = $repository->all();
 </head>
 <body>
 
-<header class="topbar">
-    <a class="brand" href="index.php"><span class="brand-mark">M</span> MovieSeeker</a>
-    <span class="top-note">Twoje kino. Twój wybór.</span>
-</header>
+<?php require __DIR__ . '/partials/topbar.php'; ?>
 
 <main class="page-shell">
 
@@ -189,6 +186,7 @@ $movies = $repository->all();
 
 </main>
 
+<script src="assets/js/search.js"></script>
 <script src="assets/js/app.js"></script>
 
 </body>
