@@ -5,8 +5,8 @@ final class JanClient
 {
 
     private const URL     = 'http://127.0.0.1:1337/v1/chat/completions'; // This is deafault, you can set your own.
-    private const API_KEY = 'YOUR API KEY';   
-    private const MODEL   = 'YOUR MODEL';     // see http://127.0.0.1:1337/v1/models
+    private const API_KEY = 'dZ9UDQDBTRoVk2z2TcesgrdTTspcbJWl';   
+    private const MODEL   = 'Jan-v3-4b-base-instruct-Q4_K_M';     // see http://127.0.0.1:1337/v1/models
 
     public function chat(array $messages, float $temperature = 0.3): string
     {
