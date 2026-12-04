@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 session_start();
+set_time_limit(180);
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -47,7 +48,8 @@ $action = $input['action'] ?? 'search';
  */
 if ($action === 'reset') {
     $_SESSION['conversation'] = [];
-    unset($_SESSION['movie_search']);
+    unset($_SESSION['movie_search'], $_SESSION['jan_seen_titles']);
+    unset($_SESSION['movie_search'], $_SESSION['jan_seen_titles'], $_SESSION['jan_criteria']);
 
     respond([
         'success' => true,
@@ -101,7 +103,7 @@ if ($action === 'more') {
     $page = 1;
     $shownIds = [];
 
-    unset($_SESSION['movie_search']);
+    unset($_SESSION['movie_search'], $_SESSION['jan_seen_titles']);
 }
 
 try {
@@ -169,7 +171,7 @@ try {
     }
 
     $totalPages = $result['total_pages'] ?? 0;
-    $hasMore = $page < $totalPages;
+    $hasMore = $result['has_more'] ?? ($page < $totalPages);
 
     $message = empty($movies)
         ? 'Nie znalazłem kolejnych pasujących filmów.'

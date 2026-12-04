@@ -52,6 +52,21 @@ class TMDBService
         return $data;
     }
 
+    public function searchKeywordId(string $query): ?int
+    {
+        $data = $this->request('/search/keyword?' . http_build_query(['query' => $query]));
+        $id = $data['results'][0]['id'] ?? null;
+
+        return $id ? (int)$id : null;
+    }
+
+    public function getMovieKeywordIds(int $movieId): array
+    {
+        $data = $this->request('/movie/' . $movieId . '/keywords');
+
+        return array_map(fn($k) => (int)$k['id'], $data['keywords'] ?? []);
+    }
+    
     public function searchMovies(string $query): array
     {
         $endpoint = '/search/movie?' . http_build_query([
@@ -112,6 +127,10 @@ class TMDBService
         if (!empty($filters['date_to'])) {
             $parameters['primary_release_date.lte'] =
                 $filters['date_to'];
+        }
+
+        if (!empty($filters['keywords'])) {
+            $parameters['with_keywords'] = implode('|', array_map('intval', $filters['keywords']));
         }
 
         $endpoint = '/discover/movie?' . http_build_query($parameters);

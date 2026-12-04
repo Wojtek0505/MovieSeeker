@@ -79,7 +79,7 @@ $movies = $repository->all();
                                 <div class="movie-grid">
                                     <?php foreach ($entry['movies'] as $movie): ?>
 
-                                        <article class="movie-card" data-movie-id="<?= (int)($movie['id'] ?? 0) ?>">
+                                        <a class="movie-card" href="movie.php?id=<?= (int)($movie['id'] ?? 0) ?>" data-movie-id="<?= (int)($movie['id'] ?? 0) ?>">
 
                                             <div class="poster">
                                                 <?php if (!empty($movie['poster_url'])): ?>
@@ -107,7 +107,7 @@ $movies = $repository->all();
                                                 </p>
                                             </div>
 
-                                        </article>
+                                        </a>
 
                                     <?php endforeach; ?>
                                 </div>

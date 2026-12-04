@@ -95,8 +95,9 @@ function renderMovies(movies, bubble) {
             return;
         }
 
-        const card = document.createElement('article');
+        const card = document.createElement('a');
         card.className = 'movie-card';
+        card.href = `movie.php?id=${encodeURIComponent(movie.id)}`;
         card.dataset.movieId = movie.id;
 
         const poster = document.createElement('div');

@@ -437,6 +437,7 @@ body {
 }
 
 .movie-card {
+    text-decoration: none;
     overflow: hidden;
     background: #111722;
     border: 1px solid #30394a;
@@ -460,10 +461,12 @@ body {
 }
 
 .movie-info {
+    text-decoration: none;
     padding: 10px;
 }
 
 .movie-info h3 {
+    color: #ffffff;
     font-size: 12px;
     margin: 0 0 5px;
 }
