@@ -3,21 +3,10 @@ declare(strict_types=1);
 
 final class JanClient
 {
-    private const URL   = 'http://127.0.0.1:1337/v1/chat/completions';
-    private const MODEL = 'Jan-v3-4b-base-instruct-Q4_K_M';
 
-    private string $apiKey;
-
-    public function __construct()
-    {
-        $path = __DIR__ . '/../config/jan-key.txt';
-
-        if (!is_readable($path)) {
-            throw new RuntimeException('Brak pliku config/jan-key.txt z kluczem Jan.');
-        }
-
-        $this->apiKey = trim((string)file_get_contents($path));
-    }
+    private const URL     = 'http://127.0.0.1:1337/v1/chat/completions'; // This is deafault, you can set your own.
+    private const API_KEY = 'YOUR API KEY';   
+    private const MODEL   = 'YOUR MODEL';     // see http://127.0.0.1:1337/v1/models
 
     public function chat(array $messages, float $temperature = 0.3): string
     {
@@ -29,7 +18,7 @@ final class JanClient
             CURLOPT_TIMEOUT        => 120,
             CURLOPT_HTTPHEADER     => [
                 'Content-Type: application/json',
-                'Authorization: Bearer ' . $this->apiKey,
+                'Authorization: Bearer ' . self::API_KEY,
             ],
             CURLOPT_POSTFIELDS     => json_encode([
                 'model'       => self::MODEL,

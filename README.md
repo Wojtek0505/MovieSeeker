@@ -59,20 +59,13 @@ Czat korzysta z lokalnego serwera API programu Jan, zgodnego z formatem OpenAI. 
    ```
 
    Skopiuj wartość `id` swojego modelu (nie `sentence-transformer-mini`, to model do osadzeń, który nie potrafi generować tekstu).
-6. Skonfiguruj klucz API i model:
-   - Otwórz folder `config`.
-   - Utwórz plik tekstowy o nazwie `jan-key.txt` i wpisz do niego wyłącznie klucz API ustawiony w Jan (bez cudzysłowów i dodatkowego kodu). Na Linuksie możesz użyć polecenia:
+6. Wpisz klucz API i identyfikator modelu w pliku `src/JanClient.php`:
 
-     ```bash
-     echo -n "jan123" > config/jan-key.txt
-     ```
-
-   - W pliku `src/JanClient.php` wpisz identyfikator modelu z kroku 5 (klucz API jest wczytywany automatycznie z `config/jan-key.txt`):
-
-     ```php
-     private const URL   = 'http://127.0.0.1:1337/v1/chat/completions';
-     private const MODEL = 'identyfikator-modelu-z-kroku-5';
-     ```
+   ```php
+   private const URL     = 'http://127.0.0.1:1337/v1/chat/completions';
+   private const API_KEY = 'jan123';
+   private const MODEL   = 'identyfikator-modelu-z-kroku-5';
+   ```
 
 7. Przetestuj połączenie poza przeglądarką:
 
@@ -89,12 +82,7 @@ Uwagi:
 
 - Pierwsze zapytanie po uruchomieniu modelu może trwać od kilkunastu do kilkudziesięciu sekund.
 - Jan musi być uruchomiony, z działającym serwerem API i załadowanym modelem, za każdym razem, gdy korzystasz z wyszukiwarki.
-- Plik `config/jan-key.txt` zawiera klucz API i nie powinien trafić do repozytorium. Dodaj go do `.gitignore` (razem z `config/tmdb-key.txt`):
-
-  ```
-  config/tmdb-key.txt
-  config/jan-key.txt
-  ```
+- Nie publikuj klucza API na GitHubie. Jeśli projekt jest publiczny, przed wysłaniem zmian zastąp klucz w `JanClient.php` wartością zastępczą (np. `YOUR_JAN_KEY`).
 
 ## Funkcjonalności
 
@@ -136,8 +124,7 @@ Najczęstsze przyczyny:
 | Komunikat | Przyczyna |
 |---|---|
 | `Jan nie odpowiada: Failed to connect` | Serwer API w Jan nie jest uruchomiony albo port jest inny niż 1337 |
-| `Błąd Jan (HTTP 401)` | Klucz w `config/jan-key.txt` różni się od ustawionego w Jan |
-| `Brak pliku config/jan-key.txt z kluczem Jan.` | Brak pliku z kluczem lub błędna nazwa (wielkość liter ma znaczenie na Linuksie) |
+| `Błąd Jan (HTTP 401)` | Klucz w `JanClient.php` różni się od ustawionego w Jan |
 | `Błąd Jan (HTTP 500)`, „does not support logits computation” | Błędny identyfikator modelu; Jan użył modelu do osadzeń |
 | `Call to undefined function curl_init()` | Rozszerzenie `curl` jest wyłączone w `php.ini` |
 | `Błąd połączenia z TMDB` / `TMDB zwróciło kod HTTP` | Problem z tokenem lub połączeniem z TMDB |
@@ -163,7 +150,6 @@ Najczęstsze przyczyny:
 - `config/database.php` — konfiguracja połączenia z bazą danych.
 - `config/tmdb.php` — konfiguracja dostępu do TMDB API.
 - `config/tmdb-key.txt` — lokalny plik zawierający token dostępu do TMDB (nie jest częścią repozytorium).
-- `config/jan-key.txt` — lokalny plik zawierający klucz API serwera Jan (nie jest częścią repozytorium).
 - `database/movieseeker.sql` — schemat i dane bazy danych.
 - `assets/css/style.css` — style aplikacji.
 - `assets/js/search.js` — obsługa czatu i komunikacji z API.
