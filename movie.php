@@ -273,14 +273,6 @@ if ($movie !== null) {
                     <?php if (formatRuntime($movie['runtime']) !== ''): ?>
                         <span class="chip"><?= e(formatRuntime($movie['runtime'])) ?></span>
                     <?php endif; ?>
-
-                    <?php if ($movie['votes'] > 0): ?>
-                        <span class="chip chip-rating">
-                            ★ <?= e(number_format($movie['rating'], 1, ',', '')) ?> / 10
-                            <small>(<?= (int)$movie['votes'] ?>)</small>
-                        </span>
-                    <?php endif; ?>
-
                     <?php foreach ($movie['genres'] as $genre): ?>
                         <span class="chip chip-genre"><?= e($genre) ?></span>
                     <?php endforeach; ?>

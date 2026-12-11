@@ -503,7 +503,7 @@ body {
 }
 
 .more-movies-button::after {
-    content: 'â†“';
+    content: "↓";
     font-size: 15px;
     transition: transform 0.25s ease;
 }
