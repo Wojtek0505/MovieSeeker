@@ -1601,6 +1601,18 @@ footer span {
     background: #1d493455;
     border: 1px solid #397a58;
 }
+.account-icon {
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+    opacity: 0.85;
+    transition: opacity 0.15s;
+}
+
+.account-icon:hover,
+.account-icon:focus-visible {
+    opacity: 1;
+}
 
 @media (max-width: 560px) {
     .page-shell:has(.auth-form) {

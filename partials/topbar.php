@@ -32,9 +32,17 @@ $currentUser = $_SESSION['user'] ?? null;
 
     <nav class="account-nav">
         <?php if ($currentUser !== null): ?>
-            <span class="account-username">
-                <?= htmlspecialchars($currentUser['username'], ENT_QUOTES, 'UTF-8') ?>
-            </span>
+        <a class="account-icon" href="account.php"
+            aria-label="Moje konto (<?= htmlspecialchars($currentUser['username'], ENT_QUOTES, 'UTF-8') ?>)"
+            title="<?= htmlspecialchars($currentUser['username'], ENT_QUOTES, 'UTF-8') ?>">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <circle cx="12" cy="10" r="3.2"></circle>
+                <path d="M5.8 19.2c1.4-2.6 3.7-3.9 6.2-3.9s4.8 1.3 6.2 3.9"></path>
+            </svg>
+        </a>
 
             <a href="watchlist.php">Moja watchlista</a>
 

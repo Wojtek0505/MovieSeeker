@@ -63,4 +63,34 @@ final class UserRepository
 
         return (bool) $stmt->fetch();
     }
+    public function findById(int $id): ?array
+    {
+    $stmt = $this->pdo->prepare(
+        'SELECT id, username, email, password_hash FROM users WHERE id = :id LIMIT 1'
+    );
+
+    $stmt->execute(['id' => $id]);
+
+    $user = $stmt->fetch();
+
+    return $user ?: null;
+    }
+    public function updateProfile(int $id, string $username, string $email): void
+    {
+    $stmt = $this->pdo->prepare(
+        'UPDATE users SET username = :username, email = :email WHERE id = :id'
+    );
+
+    $stmt->execute([
+        'username' => $username,
+        'email' => $email,
+        'id' => $id,
+    ]);
+    }
+
+    public function delete(int $id): void
+    {
+    $stmt = $this->pdo->prepare('DELETE FROM users WHERE id = :id');
+    $stmt->execute(['id' => $id]);
+    }
 }
