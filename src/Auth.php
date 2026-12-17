@@ -5,6 +5,10 @@ require_once __DIR__ . '/UserRepository.php';
 
 final class Auth
 {
+    private const MAX_FAILED_ATTEMPTS = 5;
+    private const LOCK_SECONDS = 15 * 60;
+
+    private int $lockedSeconds = 0;
     public function __construct(private UserRepository $users)
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -50,8 +54,9 @@ final class Auth
         return $this->users->create($username, $email, $passwordHash);
     }
 
-    public function login(string $login, string $password): bool
+        public function login(string $login, string $password): bool
     {
+        $this->lockedSeconds = 0;
         $login = trim($login);
 
         if ($login === '' || $password === '') {
@@ -60,9 +65,33 @@ final class Auth
 
         $user = $this->users->findByLogin($login);
 
-        if ($user === null || !password_verify($password, $user['password_hash'])) {
+        if ($user === null) {
             return false;
         }
+
+        // Konto zablokowane: odmowa nawet przy poprawnym haśle.
+        $lockedUntil = (int) ($user['locked_until'] ?? 0);
+
+        if ($lockedUntil > time()) {
+            $this->lockedSeconds = $lockedUntil - time();
+            return false;
+        }
+
+        if (!password_verify($password, $user['password_hash'])) {
+            $locked = $this->users->registerFailedAttempt(
+                (int) $user['id'],
+                self::MAX_FAILED_ATTEMPTS,
+                self::LOCK_SECONDS
+            );
+
+            if ($locked) {
+                $this->lockedSeconds = self::LOCK_SECONDS;
+            }
+
+            return false;
+        }
+
+        $this->users->resetLoginAttempts((int) $user['id']);
 
         session_regenerate_id(true);
 
@@ -97,6 +126,10 @@ final class Auth
         }
 
         session_destroy();
+    }
+    public function lockedSecondsLeft(): int
+    {
+        return $this->lockedSeconds;
     }
 
     public function check(): bool

@@ -29,6 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($auth->login($login, $password)) {
         header('Location: index.php');
         exit;
+    } elseif ($auth->lockedSecondsLeft() > 0) {
+        $minutes = (int) ceil($auth->lockedSecondsLeft() / 60);
+        $error = 'Konto zostało zablokowane po 5 nieudanych próbach logowania. '
+               . 'Spróbuj ponownie za ' . $minutes . ' min.';
     } else {
         $error = 'Nieprawidłowy login lub hasło.';
     }
