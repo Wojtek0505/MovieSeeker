@@ -10,18 +10,6 @@ COLLATE utf8mb4_unicode_ci;
 USE movieseeker;
 
 -- =========================================
--- TABELA FILMÓW
--- =========================================
-
-CREATE TABLE IF NOT EXISTS movies (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    tmdb_movie_id INT UNSIGNED NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_movies_tmdb_id (tmdb_movie_id)
-) ENGINE=InnoDB;
-
--- =========================================
 -- TABELA UŻYTKOWNIKÓW
 -- =========================================
 
