@@ -4,20 +4,16 @@ declare(strict_types=1);
 session_start();
 
 require_once __DIR__ . '/config/database.php';
-require_once __DIR__ . '/src/MovieRepository.php';
 require_once __DIR__ . '/src/RecommendationService.php';
 require_once __DIR__ . '/src/TMDBService.php';
 
 $pdo = Database::connect();
-$repository = new MovieRepository($pdo);
 $tmdb = new TMDBService();
 $service = new RecommendationService($tmdb);
 
 if (!isset($_SESSION['conversation'])) {
     $_SESSION['conversation'] = [];
 }
-
-$movies = $repository->all();
 ?>
 <!doctype html>
 <html lang="pl">
