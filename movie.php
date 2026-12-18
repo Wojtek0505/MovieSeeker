@@ -1,14 +1,12 @@
 <?php
 declare(strict_types=1);
 
-/*
- * Strona szczegółów filmu.
- *
- * Użycie: movie.php?id=<TMDB_ID>
- * Skrypt jest wielokrotnego użytku – wystarczy podać identyfikator filmu
- * z TMDB (np. z podpowiedzi wyszukiwarki lub z kart rekomendacji).
- */
+session_start();
 
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/src/WatchlistRepository.php';
+require_once __DIR__ . '/src/CommentRepository.php';
+require_once __DIR__ . '/src/RatingRepository.php';
 require_once __DIR__ . '/src/TMDBService.php';
 
 function e(?string $value): string
@@ -41,6 +39,8 @@ $id = filter_var(
     ['options' => ['min_range' => 1]]
 );
 
+$userId = (int)($_SESSION['user']['id'] ?? 0);
+
 $movie = null;
 $errorTitle = null;
 $errorText = null;
@@ -68,8 +68,57 @@ if ($id === false) {
 }
 
 $pageTitle = $movie !== null
-    ? $movie['title'] . ($movie['year'] !== '' ? ' (' . $movie['year'] . ')' : '') . ' — MovieSeeker'
+    ? $movie['title'] . ($movie['year'] !== '' ? ' (' . $movie['year'] . ')' : '') . ' - MovieSeeker'
     : 'MovieSeeker';
+
+/*
+ * Watchlista.
+ */
+
+$inWatchlist = false;
+$watchlistError = false;
+
+if ($movie !== null && $userId > 0) {
+    try {
+        $watchlistRepository = new WatchlistRepository(Database::connect());
+        $inWatchlist = $watchlistRepository->contains($userId, (int)$id);
+    } catch (Throwable $e) {
+        error_log((string)$e);
+        $watchlistError = true;
+    }
+}
+
+/*
+ * Komentarze i oceny użytkowników.
+ */
+
+$comments = [];
+$averageRating = null;
+$ratingCount = 0;
+$userRating = null;
+$communityError = false;
+
+if ($movie !== null) {
+    try {
+        $pdo = Database::connect();
+
+        $commentRepository = new CommentRepository($pdo);
+        $ratingRepository = new RatingRepository($pdo);
+
+        $comments = $commentRepository->getForMovie((int)$id);
+
+        $ratingSummary = $ratingRepository->getAverageForMovie((int)$id);
+        $averageRating = $ratingSummary['average_rating'];
+        $ratingCount = (int)$ratingSummary['rating_count'];
+
+        if ($userId > 0) {
+            $userRating = $ratingRepository->getUserRating($userId, (int)$id);
+        }
+    } catch (Throwable $e) {
+        error_log((string)$e);
+        $communityError = true;
+    }
+}
 ?>
 <!doctype html>
 <html lang="pl">
@@ -108,12 +157,105 @@ $pageTitle = $movie !== null
                 <?php if ($movie['poster_url']): ?>
                     <img src="<?= e($movie['poster_url']) ?>" alt="Plakat filmu <?= e($movie['title']) ?>">
                 <?php else: ?>
-                    <span>🎬</span>
+                    <span>Brak plakatu</span>
                 <?php endif; ?>
             </div>
 
             <div class="detail-info">
-                <h1><?= e($movie['title']) ?></h1>
+
+                <div class="detail-heading-row">
+                    <h1><?= e($movie['title']) ?></h1>
+
+                    <section class="community-rating-panel">
+                        <h2>Oceny użytkowników</h2>
+
+                        <?php if ($communityError): ?>
+                            <p class="form-error">Nie udało się pobrać ocen.</p>
+                        <?php else: ?>
+
+                            <div class="community-rating-summary">
+                                <?php if ($ratingCount > 0): ?>
+                                    <strong>
+                                        <?= e(number_format((float)$averageRating, 1, ',', '')) ?>/10
+                                    </strong>
+                                    <span>Średnia ocen (<?= $ratingCount ?>)</span>
+                                <?php else: ?>
+                                    <p>Ten film nie ma jeszcze ocen.</p>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php if ($userId > 0): ?>
+
+                                <form
+                                    class="rating-form"
+                                    data-rating-form
+                                    data-movie-id="<?= (int)$id ?>"
+                                    data-endpoint="api/ratings.php"
+                                >
+                                    <label for="userRating">Twoja ocena:</label>
+
+                                    <select id="userRating" name="rating" required>
+                                        <option value="">Wybierz ocenę</option>
+
+                                        <?php for ($value = 1; $value <= 10; $value++): ?>
+                                            <option
+                                                value="<?= $value ?>"
+                                                <?= $userRating === $value ? 'selected' : '' ?>
+                                            >
+                                                <?= $value ?>/10
+                                            </option>
+                                        <?php endfor; ?>
+                                    </select>
+
+                                    <button type="submit">
+                                        <?= $userRating !== null ? 'Zmień ocenę' : 'Wystaw ocenę' ?>
+                                    </button>
+
+                                    <p data-rating-message aria-live="polite"></p>
+                                </form>
+
+                            <?php else: ?>
+
+                                <p>
+                                    <a href="login.php">Zaloguj się</a>, aby ocenić ten film.
+                                </p>
+
+                            <?php endif; ?>
+
+                        <?php endif; ?>
+                    </section>
+                </div>
+
+                <?php if ($userId > 0): ?>
+
+                    <?php if (!$watchlistError): ?>
+                        <div
+                            class="watchlist-control"
+                            data-movie-id="<?= (int)$id ?>"
+                            data-endpoint="api/watchlist.php"
+                        >
+                            <button
+                                type="button"
+                                class="watchlist-button"
+                                data-watchlist-button
+                                data-action="<?= $inWatchlist ? 'remove' : 'add' ?>"
+                            >
+                                <?= $inWatchlist ? 'Usuń z watchlisty' : 'Dodaj do watchlisty' ?>
+                            </button>
+
+                            <p data-watchlist-message aria-live="polite"></p>
+                        </div>
+                    <?php else: ?>
+                        <p>Nie udało się sprawdzić watchlisty.</p>
+                    <?php endif; ?>
+
+                <?php else: ?>
+
+                    <p>
+                        <a href="login.php">Zaloguj się</a>, aby dodawać filmy do watchlisty.
+                    </p>
+
+                <?php endif; ?>
 
                 <?php if ($movie['original_title'] !== '' && $movie['original_title'] !== $movie['title']): ?>
                     <p class="detail-original">Tytuł oryginalny: <?= e($movie['original_title']) ?></p>
@@ -131,20 +273,16 @@ $pageTitle = $movie !== null
                     <?php if (formatRuntime($movie['runtime']) !== ''): ?>
                         <span class="chip"><?= e(formatRuntime($movie['runtime'])) ?></span>
                     <?php endif; ?>
-
-                    <?php if ($movie['votes'] > 0): ?>
-                        <span class="chip chip-rating">★ <?= e(number_format($movie['rating'], 1, ',', '')) ?> / 10
-                            <small>(<?= (int)$movie['votes'] ?>)</small></span>
-                    <?php endif; ?>
-
                     <?php foreach ($movie['genres'] as $genre): ?>
                         <span class="chip chip-genre"><?= e($genre) ?></span>
                     <?php endforeach; ?>
                 </div>
 
                 <h2>Opis</h2>
+
                 <?php if ($movie['overview'] !== ''): ?>
                     <p class="detail-overview"><?= e($movie['overview']) ?></p>
+
                     <?php if ($movie['overview_is_fallback']): ?>
                         <p class="detail-note">Brak polskiego opisu – wyświetlono wersję angielską.</p>
                     <?php endif; ?>
@@ -169,6 +307,7 @@ $pageTitle = $movie !== null
                         ▶ Obejrzyj zwiastun
                     </a>
                 <?php endif; ?>
+
             </div>
         </div>
 
@@ -183,10 +322,12 @@ $pageTitle = $movie !== null
                                 <?php if ($person['photo_url']): ?>
                                     <img src="<?= e($person['photo_url']) ?>" alt="" loading="lazy">
                                 <?php else: ?>
-                                    <span>👤</span>
+                                    <span>Brak zdjęcia</span>
                                 <?php endif; ?>
                             </div>
+
                             <strong><?= e($person['name']) ?></strong>
+
                             <?php if ($person['character'] !== ''): ?>
                                 <small><?= e($person['character']) ?></small>
                             <?php endif; ?>
@@ -195,6 +336,89 @@ $pageTitle = $movie !== null
                 </div>
             </section>
         <?php endif; ?>
+
+        <section class="movie-community">
+
+            <?php if ($communityError): ?>
+                <p class="form-error">Nie udało się pobrać komentarzy i ocen.</p>
+            <?php else: ?>
+
+                <h2>Komentarze</h2>
+
+                <?php if ($userId > 0): ?>
+
+                    <form
+                        class="comment-form"
+                        data-comment-form
+                        data-movie-id="<?= (int)$id ?>"
+                        data-endpoint="api/comments.php"
+                    >
+                        <label for="commentContent">Dodaj komentarz:</label>
+
+                        <textarea
+                            id="commentContent"
+                            name="content"
+                            maxlength="1000"
+                            rows="4"
+                            placeholder="Podziel się swoją opinią o filmie..."
+                            required
+                        ></textarea>
+
+                        <button type="submit">Dodaj komentarz</button>
+
+                        <p data-comment-message aria-live="polite"></p>
+                    </form>
+
+                <?php else: ?>
+
+                    <p>
+                        <a href="login.php">Zaloguj się</a>, aby dodawać komentarze.
+                    </p>
+
+                <?php endif; ?>
+
+                <div class="comments-list">
+
+                    <?php if (empty($comments)): ?>
+
+                        <p>Nie ma jeszcze komentarzy. Bądź pierwszy!</p>
+
+                    <?php else: ?>
+
+                        <?php foreach ($comments as $comment): ?>
+
+                            <article class="comment-card" data-comment-id="<?= (int)$comment['id'] ?>">
+                                <div class="comment-header">
+                                    <strong><?= e($comment['username']) ?></strong>
+
+                                    <time>
+                                        <?= e(date('d.m.Y H:i', strtotime($comment['created_at']))) ?>
+                                    </time>
+                                </div>
+
+                                <p><?= nl2br(e($comment['content'])) ?></p>
+
+                                <?php if ($userId > 0 && (int)$comment['user_id'] === $userId): ?>
+                                    <button
+                                        type="button"
+                                        data-comment-delete
+                                        data-comment-id="<?= (int)$comment['id'] ?>"
+                                        data-endpoint="api/comments.php"
+                                    >
+                                        Usuń komentarz
+                                    </button>
+                                <?php endif; ?>
+                            </article>
+
+                        <?php endforeach; ?>
+
+                    <?php endif; ?>
+
+                </div>
+
+            <?php endif; ?>
+
+        </section>
 
     </article>
 
@@ -205,6 +429,9 @@ $pageTitle = $movie !== null
 </main>
 
 <script src="assets/js/search.js"></script>
+<script src="assets/js/watchlist.js"></script>
+<script src="assets/js/comments.js"></script>
+<script src="assets/js/ratings.js"></script>
 
 </body>
 </html>
